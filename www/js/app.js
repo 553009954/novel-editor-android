@@ -177,6 +177,52 @@
     setSaveStatus('已保存');
   }
 
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* 导出为 Word 兼容的 .doc（图文 HTML，含内嵌 base64 图片） */
+  async function exportDoc() {
+    await saveCurrent(); // 先落盘，保证导出内容最新
+    const title = $('editor-title').value.trim() || '未命名';
+    const bodyHtml = editor.innerHTML;
+    const docSource =
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:w="urn:schemas-microsoft-com:office:word" ' +
+      'xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head><meta charset="utf-8"><meta name="ProgId" content="Word.Document">' +
+      '<title>' + escapeHtml(title) + '</title></head>' +
+      '<body><h1>' + escapeHtml(title) + '</h1>' + bodyHtml + '</body></html>';
+    // 加 BOM 让 Word 正确识别 UTF-8
+    const blob = new Blob(['﻿', docSource], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = title + '.doc';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  $('btn-export-doc').addEventListener('click', () => { exportDoc().catch((e) => alert('导出失败：' + e.message)); });
+
+  /* 页面隐藏 / 关闭时兜底保存，避免漏存 */
+  function flushPendingSave() {
+    if (state.view === 'editor' && state.saveTimer) {
+      clearTimeout(state.saveTimer);
+      state.saveTimer = null;
+      saveCurrent();
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPendingSave();
+  });
+  window.addEventListener('pagehide', flushPendingSave);
+
   $('editor-title').addEventListener('input', scheduleSave);
   editor.addEventListener('input', scheduleSave);
 
