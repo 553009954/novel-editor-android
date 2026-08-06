@@ -1,20 +1,22 @@
-/* 小说编辑器主逻辑 */
+/* 创作本（小说 / 随笔 / 灵感）主逻辑 */
 (function () {
   'use strict';
   const DB = window.DB;
 
+  const SECTION_LABEL = { novel: '小说', essay: '随笔', idea: '灵感' };
+
   /* 当前界面状态 */
   const state = {
     view: 'books',          // books | detail | editor
+    section: 'novel',       // novel | essay | idea
     currentBookId: null,
-    currentChapterId: null, // 为空则编辑书目正文（无章节模式）
+    currentChapterId: null, // 为空则编辑书目/条目正文（单篇模式）
     editingType: 'book',    // book | chapter
     menuTarget: null,       // 操作面板针对的对象 {type, id}
     saveTimer: null,
     selectedImg: null,
   };
 
-  /* DOM 快捷引用 */
   const $ = (id) => document.getElementById(id);
   const views = {
     books: $('view-books'),
@@ -28,10 +30,10 @@
     window.scrollTo(0, 0);
   }
 
-  /* ---------------- 一级目录：书目 ---------------- */
+  /* ---------------- 一级目录：按板块列出书目 / 条目 ---------------- */
   async function renderBooks() {
     const keyword = $('search-books').value.trim().toLowerCase();
-    let books = await DB.getAll('books');
+    let books = await DB.getBooksBySection(state.section);
     books.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const list = $('book-list');
     list.innerHTML = '';
@@ -39,12 +41,16 @@
       ? books.filter((b) => b.title.toLowerCase().includes(keyword))
       : books;
 
+    $('home-title').textContent = '我的' + SECTION_LABEL[state.section];
     $('book-empty').classList.toggle('hidden', filtered.length > 0);
 
     for (const b of filtered) {
       const li = document.createElement('li');
       li.className = 'list-item';
-      const sub = b.hasChapters ? '分章节管理' : '单篇正文';
+      // 随笔 / 灵感 为单篇；小说分章节时显示“分章节管理”
+      let sub;
+      if (b.section === 'novel') sub = b.hasChapters ? '分章节管理' : '单篇正文';
+      else sub = '单篇';
       li.innerHTML = `
         <div class="item-main">
           <div class="item-title"></div>
@@ -54,10 +60,8 @@
         <span class="item-chevron">›</span>`;
       li.querySelector('.item-title').textContent = b.title;
 
-      // 点击主体：进入书目（有章节→章节列表；无章节→直接编辑）
       li.querySelector('.item-main').addEventListener('click', () => openBook(b.id));
       li.querySelector('.item-chevron').addEventListener('click', () => openBook(b.id));
-      // 点击 ⋮：操作面板
       li.querySelector('.item-menu').addEventListener('click', (e) => {
         e.stopPropagation();
         openActionSheet('book', b.id);
@@ -66,11 +70,13 @@
     }
   }
 
+  // 是否进入章节列表：仅“小说 + 分章节”走二级目录
   async function openBook(bookId) {
     const book = await DB.getOne('books', bookId);
     if (!book) return;
     state.currentBookId = bookId;
-    if (book.hasChapters) {
+    const hasLevel2 = book.section === 'novel' && book.hasChapters;
+    if (hasLevel2) {
       $('detail-title').textContent = book.title;
       await renderChapters(bookId);
       showView('detail');
@@ -83,7 +89,7 @@
     }
   }
 
-  /* ---------------- 二级目录：章节 ---------------- */
+  /* ---------------- 二级目录：章节（仅小说分章节） ---------------- */
   async function renderChapters(bookId) {
     const chapters = await DB.getChaptersByBook(bookId);
     $('chapter-count').textContent = chapters.length + ' 章';
@@ -131,7 +137,6 @@
     setSaveStatus('');
     state.selectedImg = null;
     $('btn-del-img').classList.add('hidden');
-    // 聚焦并将光标置于末尾
     setTimeout(() => {
       editor.focus();
       const range = document.createRange();
@@ -172,13 +177,11 @@
     setSaveStatus('已保存');
   }
 
-  // 标题变化即保存
   $('editor-title').addEventListener('input', scheduleSave);
   editor.addEventListener('input', scheduleSave);
 
-  // 工具栏：加粗 / 斜体 / 下划线
   document.querySelectorAll('.tool-btn[data-cmd]').forEach((btn) => {
-    btn.addEventListener('mousedown', (e) => e.preventDefault()); // 保持选区
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
     btn.addEventListener('click', () => {
       editor.focus();
       document.execCommand(btn.dataset.cmd, false, null);
@@ -186,7 +189,7 @@
     });
   });
 
-  // 插入图片
+  /* 插入图片 */
   $('btn-insert-img').addEventListener('click', () => $('file-input').click());
   $('file-input').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -238,11 +241,10 @@
     const range = sel.getRangeAt(0);
     range.deleteContents();
     range.insertNode(img);
-    img.after(document.createTextNode(' '));
+    img.after(document.createTextNode(' '));
     scheduleSave();
   }
 
-  // 选中 / 取消选中图片
   editor.addEventListener('click', (e) => {
     if (e.target && e.target.tagName === 'IMG') {
       clearImgSelection();
@@ -266,7 +268,6 @@
     }
   });
 
-  // 返回时保存
   $('btn-back-editor').addEventListener('click', async () => {
     await saveCurrent();
     if (state.editingType === 'chapter') {
@@ -278,15 +279,19 @@
     }
   });
 
-  /* ---------------- 书目弹窗 ---------------- */
-  let bookModalMode = 'add'; // add | rename
+  /* ---------------- 新建 / 重命名 书目（或随笔/灵感条目） ---------------- */
+  let bookModalMode = 'add';
   let bookRenameId = null;
 
   $('btn-add-book').addEventListener('click', () => {
     bookModalMode = 'add';
-    $('book-modal-title').textContent = '新建小说';
+    const label = SECTION_LABEL[state.section];
+    $('book-modal-title').textContent = '新建' + label;
     $('book-name-input').value = '';
-    $('book-chapters-toggle').checked = true;
+    // 仅“小说”显示“分章节管理”开关；随笔/灵感恒为单篇
+    const isNovel = state.section === 'novel';
+    $('book-chapters-row').style.display = isNovel ? 'flex' : 'none';
+    if (isNovel) $('book-chapters-toggle').checked = true;
     $('book-modal').classList.remove('hidden');
     setTimeout(() => $('book-name-input').focus(), 50);
   });
@@ -295,23 +300,20 @@
     const title = $('book-name-input').value.trim();
     if (!title) { $('book-name-input').focus(); return; }
     if (bookModalMode === 'add') {
-      const book = await DB.createBook(title, $('book-chapters-toggle').checked);
+      const hasChapters = state.section === 'novel' && $('book-chapters-toggle').checked;
+      const book = await DB.createBook(title, hasChapters, state.section);
       $('book-modal').classList.add('hidden');
-      // 新建后直接打开：分章节→章节列表，否则→编辑页
-      openBook(book.id);
+      openBook(book.id); // 分章节→章节列表；否则→编辑页
     } else {
       const b = await DB.getOne('books', bookRenameId);
-      if (b) {
-        b.title = title;
-        await DB.updateBook(b);
-      }
+      if (b) { b.title = title; await DB.updateBook(b); }
       $('book-modal').classList.add('hidden');
       await renderBooks();
     }
   });
   $('book-modal-cancel').addEventListener('click', () => $('book-modal').classList.add('hidden'));
 
-  /* ---------------- 章节弹窗 ---------------- */
+  /* ---------------- 章节（仅小说分章节） ---------------- */
   let chapterModalMode = 'add';
   let chapterRenameId = null;
 
@@ -359,9 +361,11 @@
       if (!b) return;
       bookModalMode = 'rename';
       bookRenameId = id;
-      $('book-modal-title').textContent = '重命名小说';
+      $('book-modal-title').textContent = '重命名';
       $('book-name-input').value = b.title;
-      $('book-chapters-toggle').checked = b.hasChapters;
+      const isNovel = b.section === 'novel';
+      $('book-chapters-row').style.display = isNovel ? 'flex' : 'none';
+      if (isNovel) $('book-chapters-toggle').checked = b.hasChapters;
       $('book-modal').classList.remove('hidden');
       setTimeout(() => $('book-name-input').focus(), 50);
     } else {
@@ -379,7 +383,7 @@
   $('action-delete').addEventListener('click', async () => {
     const { type, id } = state.menuTarget;
     closeActionSheet();
-    $('confirm-msg').textContent = type === 'book' ? '删除该书目及其全部内容？' : '删除该章节？';
+    $('confirm-msg').textContent = type === 'book' ? '删除该条目及其全部内容？' : '删除该章节？';
     $('confirm-modal').classList.remove('hidden');
     $('confirm-ok').onclick = async () => {
       $('confirm-modal').classList.add('hidden');
@@ -395,14 +399,24 @@
   });
   $('confirm-cancel').addEventListener('click', () => $('confirm-modal').classList.add('hidden'));
 
-  /* 书目菜单（详情页顶部 ⋮）：重命名 / 删除 */
+  /* 小说详情页顶部 ⋮：重命名 / 删除该书 */
   $('btn-book-menu').addEventListener('click', () => openActionSheet('book', state.currentBookId));
   $('btn-back-books').addEventListener('click', async () => {
     await renderBooks();
     showView('books');
   });
 
-  /* 搜索 */
+  /* ---------------- 板块切换 ---------------- */
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      state.section = tab.dataset.section;
+      $('search-books').value = '';
+      renderBooks();
+    });
+  });
+
   $('search-books').addEventListener('input', renderBooks);
 
   /* ---------------- 启动 ---------------- */
@@ -410,7 +424,6 @@
     await DB.openDB();
     await renderBooks();
     showView('books');
-    // 在原生壳（Capacitor）内无需 Service Worker，资产已打包；浏览器 PWA 才注册
     if ('serviceWorker' in navigator && !window.Capacitor) {
       navigator.serviceWorker.register('service-worker.js').catch(() => {});
     }

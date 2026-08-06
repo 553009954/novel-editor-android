@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#2b6cb0" />
-  <title>小说编辑器</title>
+  <title>创作本</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -13,20 +13,27 @@
 <body>
   <div id="app">
 
-    <!-- 一级目录：书列表 -->
+    <!-- 一级目录：三个板块（小说 / 随笔 / 灵感） -->
     <section id="view-books" class="view">
       <header class="topbar">
-        <h1>我的小说</h1>
-        <button id="btn-add-book" class="icon-btn" title="新建小说">＋</button>
+        <h1 id="home-title">我的小说</h1>
+        <button id="btn-add-book" class="icon-btn" title="新建">＋</button>
       </header>
+
+      <div class="tabs">
+        <button class="tab active" data-section="novel">小说</button>
+        <button class="tab" data-section="essay">随笔</button>
+        <button class="tab" data-section="idea">灵感</button>
+      </div>
+
       <div class="search-wrap">
-        <input id="search-books" type="search" placeholder="搜索书名…" />
+        <input id="search-books" type="search" placeholder="搜索标题…" />
       </div>
       <ul id="book-list" class="list"></ul>
-      <p id="book-empty" class="empty-hint hidden">还没有小说，点击右上角 ＋ 新建</p>
+      <p id="book-empty" class="empty-hint hidden">还没有内容，点击右上角 ＋ 新建</p>
     </section>
 
-    <!-- 二级目录：章节列表（仅分章节的书目显示） -->
+    <!-- 二级目录：章节列表（仅小说且分章节时显示） -->
     <section id="view-detail" class="view hidden">
       <header class="topbar">
         <button id="btn-back-books" class="icon-btn" title="返回">‹</button>
@@ -41,7 +48,7 @@
       <p id="chapter-empty" class="empty-hint hidden">暂无章节，点击 ＋ 新建第一章</p>
     </section>
 
-    <!-- 编辑页面（章节 / 书目正文） -->
+    <!-- 编辑页面（章节 / 单篇正文） -->
     <section id="view-editor" class="view hidden">
       <header class="topbar">
         <button id="btn-back-editor" class="icon-btn" title="返回">‹</button>
@@ -63,9 +70,9 @@
   <!-- 新建 / 重命名 书目弹窗 -->
   <div id="book-modal" class="modal hidden">
     <div class="modal-card">
-      <h2 id="book-modal-title">新建小说</h2>
-      <input id="book-name-input" type="text" placeholder="输入书名" maxlength="60" />
-      <label class="switch-row">
+      <h2 id="book-modal-title">新建</h2>
+      <input id="book-name-input" type="text" placeholder="输入标题" maxlength="60" />
+      <label class="switch-row" id="book-chapters-row">
         <span>分章节管理</span>
         <input id="book-chapters-toggle" type="checkbox" checked />
       </label>

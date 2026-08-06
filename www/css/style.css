@@ -107,6 +107,30 @@ html, body {
   font-weight: 600;
 }
 
+/* 板块切换标签 */
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 6px;
+  background: var(--bg);
+}
+.tab {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--muted);
+  padding: 10px 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
 /* 搜索 */
 .search-wrap { padding: 12px 14px 4px; }
 .search-wrap input {

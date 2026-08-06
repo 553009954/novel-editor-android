@@ -1,4 +1,4 @@
-/* 数据层：基于 IndexedDB 存储小说书目、章节与图文内容 */
+/* 数据层：基于 IndexedDB 存储小说 / 随笔 / 灵感 与图文内容 */
 const DB_NAME = 'NovelEditorDB';
 const DB_VERSION = 1;
 
@@ -82,13 +82,16 @@ function uid() {
     (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
 }
 
-/* 书目 */
-async function createBook(title, hasChapters) {
+/* 顶层条目（小说 / 随笔 / 灵感 通用）
+   section: 'novel' | 'essay' | 'idea'
+   novel 可带章节(hasChapters=true)；essay/idea 恒为单篇(hasChapters=false) */
+async function createBook(title, hasChapters, section) {
   const now = Date.now();
   const book = {
     id: uid(),
     title: title.trim(),
     hasChapters: !!hasChapters,
+    section: section || 'novel',
     content: '',
     order: now,
     createdAt: now,
@@ -107,7 +110,12 @@ async function deleteBook(id) {
   return delOne('books', id);
 }
 
-/* 章节 */
+async function getBooksBySection(section) {
+  const all = await getAll('books');
+  return all.filter((b) => b.section === section);
+}
+
+/* 章节（仅 novel 使用） */
 async function createChapter(bookId, title) {
   const list = await getChaptersByBook(bookId);
   const now = Date.now();
@@ -128,7 +136,6 @@ async function updateChapter(chapter) {
   return putOne('chapters', chapter);
 }
 
-/* 更新书目“最后修改时间”，用于列表排序 */
 async function touchBook(id) {
   const b = await getOne('books', id);
   if (b) { b.updatedAt = Date.now(); await putOne('books', b); }
@@ -137,7 +144,7 @@ async function touchBook(id) {
 window.DB = {
   openDB, getAll, getOne, putOne, delOne,
   getChaptersByBook, deleteChaptersByBook,
-  createBook, updateBook, deleteBook,
+  createBook, updateBook, deleteBook, getBooksBySection,
   createChapter, updateChapter, touchBook,
   uid,
 };
