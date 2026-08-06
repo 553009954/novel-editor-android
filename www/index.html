@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b6cb0" />
+  <title>小说编辑器</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- 一级目录：书列表 -->
+    <section id="view-books" class="view">
+      <header class="topbar">
+        <h1>我的小说</h1>
+        <button id="btn-add-book" class="icon-btn" title="新建小说">＋</button>
+      </header>
+      <div class="search-wrap">
+        <input id="search-books" type="search" placeholder="搜索书名…" />
+      </div>
+      <ul id="book-list" class="list"></ul>
+      <p id="book-empty" class="empty-hint hidden">还没有小说，点击右上角 ＋ 新建</p>
+    </section>
+
+    <!-- 二级目录：章节列表（仅分章节的书目显示） -->
+    <section id="view-detail" class="view hidden">
+      <header class="topbar">
+        <button id="btn-back-books" class="icon-btn" title="返回">‹</button>
+        <h1 id="detail-title">书名</h1>
+        <button id="btn-book-menu" class="icon-btn" title="更多">⋮</button>
+      </header>
+      <div class="subbar">
+        <span id="chapter-count">0 章</span>
+        <button id="btn-add-chapter" class="text-btn">＋ 新建章节</button>
+      </div>
+      <ul id="chapter-list" class="list"></ul>
+      <p id="chapter-empty" class="empty-hint hidden">暂无章节，点击 ＋ 新建第一章</p>
+    </section>
+
+    <!-- 编辑页面（章节 / 书目正文） -->
+    <section id="view-editor" class="view hidden">
+      <header class="topbar">
+        <button id="btn-back-editor" class="icon-btn" title="返回">‹</button>
+        <input id="editor-title" class="title-input" placeholder="标题" />
+        <span id="save-status" class="save-status"></span>
+      </header>
+      <div class="toolbar">
+        <button class="tool-btn" data-cmd="bold" title="加粗"><b>B</b></button>
+        <button class="tool-btn" data-cmd="italic" title="斜体"><i>I</i></button>
+        <button class="tool-btn" data-cmd="underline" title="下划线"><u>U</u></button>
+        <button id="btn-insert-img" class="tool-btn" title="插入图片">🖼</button>
+        <button id="btn-del-img" class="tool-btn hidden" title="删除选中图片">🗑</button>
+      </div>
+      <div id="editor" class="editor" contenteditable="true" spellcheck="false" placeholder="开始写作…（支持复制 / 剪切 / 粘贴 / 删除）"></div>
+      <input id="file-input" type="file" accept="image/*" class="hidden" />
+    </section>
+  </div>
+
+  <!-- 新建 / 重命名 书目弹窗 -->
+  <div id="book-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="book-modal-title">新建小说</h2>
+      <input id="book-name-input" type="text" placeholder="输入书名" maxlength="60" />
+      <label class="switch-row">
+        <span>分章节管理</span>
+        <input id="book-chapters-toggle" type="checkbox" checked />
+      </label>
+      <div class="modal-actions">
+        <button id="book-modal-cancel" class="text-btn">取消</button>
+        <button id="book-modal-ok" class="primary-btn">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新建 / 重命名 章节弹窗 -->
+  <div id="chapter-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="chapter-modal-title">新建章节</h2>
+      <input id="chapter-name-input" type="text" placeholder="输入章节标题" maxlength="60" />
+      <div class="modal-actions">
+        <button id="chapter-modal-cancel" class="text-btn">取消</button>
+        <button id="chapter-modal-ok" class="primary-btn">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认删除弹窗 -->
+  <div id="confirm-modal" class="modal hidden">
+    <div class="modal-card">
+      <p id="confirm-msg" style="font-size:15px;margin:0 0 18px;">确认删除？</p>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="text-btn">取消</button>
+        <button id="confirm-ok" class="danger-btn">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 操作面板（重命名 / 删除） -->
+  <div id="action-sheet" class="action-sheet hidden">
+    <div class="sheet-card">
+      <button id="action-rename" class="sheet-btn">重命名</button>
+      <button id="action-delete" class="sheet-btn danger">删除</button>
+      <button id="action-cancel" class="sheet-btn">取消</button>
+    </div>
+  </div>
+
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
