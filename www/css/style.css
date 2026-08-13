@@ -271,12 +271,12 @@ html, body {
 /* 弹窗 */
 .modal {
   position: fixed;
-  inset: 0;
+  top: 0; left: 0; right: 0; bottom: 0;   /* 用完整四边定位，避免部分 Android WebView 不支持 inset 简写导致弹窗跑到屏幕外 */
   background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 50;
+  z-index: 9999;
   padding: 20px;
 }
 .modal-card {
@@ -315,11 +315,11 @@ html, body {
 /* 操作面板 */
 .action-sheet {
   position: fixed;
-  inset: 0;
+  top: 0; left: 0; right: 0; bottom: 0;   /* 同上，避免 inset 简写兼容问题 */
   background: rgba(0, 0, 0, 0.4);
   display: flex;
   align-items: flex-end;
-  z-index: 60;
+  z-index: 9999;
 }
 .sheet-card {
   width: 100%;

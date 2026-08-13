@@ -1,6 +1,19 @@
 /* 创作本（小说 / 随笔 / 灵感）主逻辑 */
 (function () {
   'use strict';
+
+  // 移动端调试：把 JS 运行时错误显示到屏幕上，方便在手机上直接看到报错
+  window.addEventListener('error', (e) => {
+    let box = document.getElementById('__errbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = '__errbox';
+      box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#e53e3e;color:#fff;font-size:12px;line-height:1.4;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+      (document.body || document.documentElement).appendChild(box);
+    }
+    box.textContent = '⚠ ' + (e.message || (e.error && e.error.message) || 'error') + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+  });
+
   const DB = window.DB;
 
   const SECTION_LABEL = { novel: '小说', essay: '随笔', idea: '灵感' };

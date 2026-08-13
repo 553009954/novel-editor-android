@@ -16,6 +16,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 签名配置（CI 的 keytool 步骤已生成 android/ci-release.keystore 文件，直接引用即可；不再用 Groovy 的 File.write(byte[]) 以免报错）
+    if (System.getenv("KEYSTORE_BASE64")) {
+        signingConfigs {
+            release {
+                storeFile file("$rootDir/ci-release.keystore")
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -23,20 +35,6 @@ android {
             // CI 通过环境变量注入签名配置；本地无变量时自动跳过
             if (System.getenv("KEYSTORE_BASE64")) {
                 signingConfig = signingConfigs.release
-            }
-        }
-    }
-
-    // 签名配置（仅当 CI 提供密钥材料时生效）
-    if (System.getenv("KEYSTORE_BASE64")) {
-        signingConfigs {
-            release {
-                def ksFile = file("$rootDir/ci-release.keystore")
-                ksFile.write(Base64.decoder.decode(System.getenv("KEYSTORE_BASE64")))
-                storeFile ksFile
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
             }
         }
     }
